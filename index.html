@@ -312,7 +312,7 @@ function showP(a){var p=byA(a);
   var h='<h3>'+p[1]+'</h3><div class="ph" style="height:170px;border-radius:12px;cursor:default;font-size:70px">'+icon(p[2],p[0])+'</div>';
   h+='<div class="pr" style="font-size:24px;margin-top:10px">'+money(p[3])+'</div><div class="st'+(p[4]?'':' no')+'">'+(p[4]?'В наявності: '+p[4]+' шт.':'Під замовлення')+'</div>';
   h+='<button class="big" data-add="'+p[0]+'"'+(p[4]?'':' disabled')+'>У кошик</button>';
-  h+='<div class="sp2"><a href="tel:+380984165649">📞 Подзвонити</a><a href="https://t.me/+380984165649" target="_blank" rel="noopener">✈️ Telegram</a></div>';
+  h+='<div class="sp2"><a href="tel:+380984165649">📞 Подзвонити</a><a href="viber://chat?number=%2B380984165649">💜 Viber</a></div>';
   h+='<h4>Характеристики</h4><div class="kv"><span>Артикул</span><span>'+p[0]+'</span><span>Розділ</span><span>'+p[2]+'</span><span>OE-номери</span><span>з каталогу</span><span>Сумісність</span><span>'+(car?'перевіримо для '+carTxt():'оберіть авто на головній')+'</span></div>';
   if(an.length){h+='<h4>Схожі товари</h4>';an.forEach(function(x){h+='<div class="an" data-open="'+x[0]+'"><div class="t">'+x[1]+'<small>Арт. '+x[0]+'</small></div><b>'+money(x[3])+'</b></div>'})}
   open(h)}
