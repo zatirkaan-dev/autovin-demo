@@ -244,7 +244,7 @@ var CATS=[['Деталі для ТО','🧴'],['Деталі двигуна','�
 var P=[];
 var API='https://194-28-86-101.sslip.io',BY={},pg=1,tot=0,pages=0,rq=0;
 function kf(a,b){return (a+'~'+(b||'')).replace(/[^A-Za-z0-9А-Яа-яІіЇїЄєҐґ._~-]/g,'_')}
-function mk(r){var k=kf(r.a,r.b),p=[k,r.n,r.s,r.p,r.q,r.a,r.b,r.c];BY[k]=p;return p}
+function mk(r){var k=kf(r.a,r.b),p=[k,r.n,r.s,r.p,r.q,r.a,r.b,r.c,/^https:\/\/cdn\.bm\.parts\//.test(r.ph||'')?r.ph:''];BY[k]=p;return p}
 function qstr(o){return Object.keys(o).filter(function(k){return o[k]!==''&&o[k]!=null}).map(function(k){return k+'='+encodeURIComponent(o[k])}).join('&')}
 function api(o,ok,err){var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},15000);
   fetch(API+'/api/items?'+qstr(o),c?{signal:c.signal}:{}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){clearTimeout(t);ok(d)}).catch(function(e){clearTimeout(t);if(err)err(e)})}
@@ -279,7 +279,8 @@ function render(){
   pg=1;$('q').placeholder=cat?'Пошук у розділі: '+cat:'Артикул, OE, назва';
   load(false)
 }
-function cardH(p){return '<div class="p"><div class="ph" data-a="'+p[0]+'">'+icon(p[2])+'</div><div class="pb"><div class="pn" data-a="'+p[0]+'">'+esc(p[1])+'</div><div class="pa">'+(p[6]?esc(p[6])+' · ':'')+'Арт. '+esc(p[5])+'</div><div class="pr">'+money(p[3])+'</div><div class="st'+(p[4]?'':' no')+'">'+(p[4]?'В наявності':'Під замовлення')+'</div><button class="add" data-add="'+p[0]+'"'+(p[4]?'':' disabled')+'>У кошик</button><button class="one" data-one="'+p[0]+'">⚡ Купити в 1 клік</button></div></div>'}
+function phH(p,big){return p[8]?'<img src="'+esc(p[8])+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:contain;background:#fff;border-radius:inherit" onerror="this.outerHTML=\''+icon(p[2]).replace(/'/g,'')+'\'">':icon(p[2])}
+function cardH(p){return '<div class="p"><div class="ph" data-a="'+p[0]+'">'+phH(p)+'</div><div class="pb"><div class="pn" data-a="'+p[0]+'">'+esc(p[1])+'</div><div class="pa">'+(p[6]?esc(p[6])+' · ':'')+'Арт. '+esc(p[5])+'</div><div class="pr">'+money(p[3])+'</div><div class="st'+(p[4]?'':' no')+'">'+(p[4]?'В наявності':'Під замовлення')+'</div><button class="add" data-add="'+p[0]+'"'+(p[4]?'':' disabled')+'>У кошик</button><button class="one" data-one="'+p[0]+'">⚡ Купити в 1 клік</button></div></div>'}
 function load(app){var id=++rq,g=$('grid'),o={section:cat||(qs?'':'Деталі для ТО'),q:qs,kw:sub||grpKw()||'',page:pg,instock:onlyStock?'1':'',sort:sortM},base=qs?'Результати пошуку':cat?cat:'Популярні товари';
   if(qs&&qs.length<2){$('gt').textContent=base;g.innerHTML='<div class="empty" style="grid-column:1/-1">Введіть хоча б 2 символи.</div>';return}
   if(!app){$('gt').textContent=base;g.innerHTML='<div class="empty" style="grid-column:1/-1">Завантаження…</div>'}
@@ -326,7 +327,7 @@ function renderRev(){var el=$('rev');if(!el)return;el.innerHTML=REV.length?REV.m
 function showRev(){open('<h3>Залишити відгук</h3><p style="color:#667085;font-size:14px;margin-top:0">Розкажіть, як усе минуло: підбір, доставка, якість. Відгук з\'явиться на сайті після перевірки.</p><div class="f"><input id="vn2" placeholder="Ім\'я"><select id="vr"><option value="5">★★★★★ Відмінно</option><option value="4">★★★★☆ Добре</option><option value="3">★★★☆☆ Нормально</option><option value="2">★★☆☆☆ Погано</option><option value="1">★☆☆☆☆ Дуже погано</option></select><textarea id="vt" placeholder="Ваш відгук"></textarea></div><div id="vm2"></div><button class="big" data-revsend="1">Надіслати відгук</button>')}
 function showCb(){open('<h3>Зворотний дзвінок</h3><p style="color:#667085;font-size:14px;margin-top:0">Залиште номер, і ми передзвонимо та допоможемо підібрати запчастину.</p><div class="f"><input id="cn" placeholder="Ім\'я"><input id="cp" type="tel" placeholder="Телефон"><select id="ct"><option>Якнайшвидше</option><option>Сьогодні</option><option>Завтра зранку</option></select></div><div id="cmsg"></div><button class="big" data-cbsend="1">Замовити дзвінок</button><p style="color:#667085;font-size:13px">Або зателефонуйте самі: <a href="tel:+380984165649">098 416 56 49</a>, <a href="tel:+380978381861">097 838 18 61</a></p>')}
 function showP(a){var p=byA(a);if(!p)return;
-  var h='<h3>'+esc(p[1])+'</h3><div class="ph" style="height:170px;border-radius:12px;cursor:default;font-size:70px">'+icon(p[2])+'</div>';
+  var h='<h3>'+esc(p[1])+'</h3><div class="ph" style="height:170px;border-radius:12px;cursor:default;font-size:70px">'+phH(p)+'</div>';
   h+='<div class="pr" style="font-size:24px;margin-top:10px">'+money(p[3])+'</div><div class="st'+(p[4]?'':' no')+'">'+(p[4]?'В наявності'+(p[4]>=50?': 50+ шт.':': '+p[4]+' шт.'):'Під замовлення')+'</div>';
   h+='<button class="big" data-add="'+p[0]+'"'+(p[4]?'':' disabled')+'>У кошик</button><button class="big one2" data-one="'+p[0]+'">⚡ Купити в 1 клік</button>';
   h+='<div class="sp2"><a href="tel:+380984165649">📞 Зателефонувати</a><a href="viber://chat?number=%2B380984165649" target="_blank" rel="noopener" style="border-color:#7360f2;color:#7360f2"><svg width="18" height="18" viewBox="0 0 24 24" fill="#7360f2" style="vertical-align:-3px;margin-right:6px"><path d="M12 2C6.5 2 2 6 2 11c0 2.7 1.3 5.1 3.4 6.7V22l3.9-2.2c.8.2 1.7.3 2.7.3 5.5 0 10-4 10-9S17.500 2 12 2z"/></svg>Viber</a></div>';
