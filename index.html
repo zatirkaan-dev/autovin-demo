@@ -267,7 +267,7 @@ var GH={'Аксесуари і засоби по догляду':{0:'Аксес�
 (function(){var k='Аксесуари і засоби по догляду',o=[];GR[k].forEach(function(g){g[1].forEach(function(x){o.push(x)})});SUBS[k]=o;delete GR[k]})();
 
 var SECOK=false;
-function secLoad(){try{fetch(API+'/api/sections').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){(d.sections||[]).forEach(function(sx){if(!sx.cats||sx.cats.length<2)return;var arr=[];sx.cats.slice(0,60).forEach(function(c){if(!c.name||/["<>]/.test(c.name))return;arr.push([c.name+' · '+c.n,'cat:'+c.name])});if(arr.length>1){delete GR[sx.name];SUBS[sx.name]=arr}});SECOK=true;if(cat&&!qs){sub=null;grp=null;render()}}).catch(function(){})}catch(e){}}
+function secLoad(){try{fetch(API+'/api/sections').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){(d.sections||[]).forEach(function(sx){if(!sx.cats||sx.cats.length<2)return;var arr=[];sx.cats.slice(0,60).forEach(function(c){if(!c.name||/["<>]/.test(c.name))return;arr.push([c.name+' · '+c.n,'cat:'+c.name])});if(arr.length>1){delete GR[sx.name];SUBS[sx.name]=arr}});SECOK=true;if(cat&&!qs&&!sub&&pg==1&&!document.querySelector('.more [data-more]')){render()}}).catch(function(){})}catch(e){}}
 function renderSubs(){
   if(cat&&GR[cat]){if(!grp){$('subs').innerHTML='<div style="width:100%"><button class="chip bk" data-back="1">‹ Назад</button><h2 class="chd gh">'+cat+'</h2><div class="gr2">'+GR[cat].map(function(g,i){var hd=(GH[cat]&&GH[cat][i])?'<div class="gh2">'+GH[cat][i]+'</div>':'';return hd+'<button class="gb" data-g="'+g[0]+'">'+g[0]+'</button>'}).join('')+'</div></div>';return}var gl=GR[cat].filter(function(g){return g[0]==grp})[0][1];if(gl.length==1){$('subs').innerHTML='<button class="chip bk" data-g="">‹ Назад</button><button class="chip on" data-s="">'+gl[0][0]+'</button>';return}$('subs').innerHTML='<button class="chip bk" data-g="">‹ Назад</button><button class="chip'+(sub?'':' on')+'" data-s="">Усі</button>'+gl.map(function(x){return '<button class="chip'+(sub==x[1]?' on':'')+'" data-s="'+x[1]+'">'+x[0]+'</button>'}).join('');return}
   var a=cat&&SUBS[cat]?SUBS[cat]:null;if(!a){$('subs').innerHTML='';return}
@@ -295,6 +295,7 @@ function load(app){var id=++rq,g=$('grid'),o={section:cat||(qs?'':'Деталі 
     if(!app&&!it.length){g.innerHTML='<div class="empty" style="grid-column:1/-1">Нічого не знайдено. Перевірте артикул.<br><br><button class="big" data-req="1">Залишити заявку на підбір</button>'+((cat&&qs)?'<br><br><button class="big" data-allcat="1">Шукати по всьому каталогу</button>':'')+'</div>';return}
     if(qs||cat)$('gt').textContent=base+' · '+tot.toLocaleString('uk-UA');
     var mb=g.querySelector('.more');if(mb)mb.parentNode.removeChild(mb);
+    var seen={};if(app)g.querySelectorAll('.p .ph[data-a]').forEach(function(e){seen[e.getAttribute('data-a')]=1});it=it.filter(function(p){var k=p[0]+'';if(seen[k])return false;seen[k]=1;return true});
     var h=it.map(cardH).join('');
     if(pg<pages)h+='<div class="more" style="grid-column:1/-1;text-align:center"><button class="big" data-more="1">Показати ще</button></div>';
     else if(tot>pages*24)h+='<div class="more" style="grid-column:1/-1;text-align:center;color:#667085;font-size:14px">Показано перші '+(pages*24)+' із '+tot.toLocaleString('uk-UA')+'. Уточніть пошук або оберіть підрозділ.</div>';
@@ -352,7 +353,7 @@ document.addEventListener('click',function(e){
   if(g('data-more')){pg++;load(true);return}
   if(g('data-retry')){render();return}
   var sc=t.closest('[data-s]');if(sc){sub=sc.getAttribute('data-s')||null;render();setTimeout(function(){var tb=document.querySelector('.tb');if(tb){var hh=document.querySelector('header').offsetHeight;window.scrollTo({top:tb.getBoundingClientRect().top+window.scrollY-hh-8,behavior:'smooth'})}},60);return}
-  var pg=g('data-page');if(pg){open('<h3>'+PAGES[pg][0]+'</h3>'+PAGES[pg][1]);return}
+  var pgn=g('data-page');if(pgn){open('<h3>'+PAGES[pgn][0]+'</h3>'+PAGES[pgn][1]);return}
   if(g('data-pop')){grp=null;sub=null;cat=null;qs='';$('q').value='';renderCats();render();$('gt').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.closest('[data-allcat]')){cat=null;grp=null;sub=null;renderCats();render();return}
   if(t.closest('[data-back]')){cat=null;grp=null;sub=null;renderCats();render();window.scrollTo(0,0);return}
