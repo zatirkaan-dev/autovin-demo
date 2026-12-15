@@ -391,7 +391,7 @@ var sgT,sgId=0;
 function sgUpd(){var q=$('q').value.trim();clearTimeout(sgT);if(norm(q).length<2){sg.className='sg';return}
   sgT=setTimeout(function(){var id=++sgId;api({q:q,page:1},function(d){if(id!=sgId||$('q').value.trim()!=q)return;var r=(d.items||[]).map(mk);if(!r.length){sg.className='sg';return}
     var ir=$('q').getBoundingClientRect(),hr=document.querySelector('header').getBoundingClientRect();
-    sg.style.top=(ir.bottom-hr.top+4)+'px';sg.style.left=(ir.left-hr.left)+'px';sg.style.width=(Math.max(ir.width,240))+'px';
+    sg.style.top=(ir.bottom-hr.top+4)+'px';sg.style.left=(8-hr.left)+'px';sg.style.width=(document.documentElement.clientWidth-16)+'px';
     sg.innerHTML=r.slice(0,6).map(function(p){return '<div class="it" data-open="'+p[0]+'">'+(p[8]?'<img class="sgi" src="'+esc(p[8])+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">':'<span class="sgi"></span>')+'<div style="flex:1;min-width:0">'+esc(p[1])+'<small>'+(p[6]?esc(p[6])+' · ':'')+'Арт. '+esc(p[5])+'</small></div><b>'+money(p[3])+'</b></div>'}).join('')+(d.total>6?'<div class="mo" data-sgall="1">Показати всі ('+d.total.toLocaleString('uk-UA')+') ↓</div>':'');sg.className='sg on'})},300)}
 $('q').addEventListener('input',sgUpd);$('q').addEventListener('focus',sgUpd);
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#sg')){if(e.target.closest('[data-sgall]')){sg.className='sg';toRes()}else sg.className='sg';return}if(e.target.id!=='q')sg.className='sg'},true);
