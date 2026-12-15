@@ -78,7 +78,7 @@ footer{margin:30px 14px 0;background:rgba(255,255,255,.9);border-radius:14px;col
 .note{font-size:12px;color:var(--mut);margin-top:10px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .cat,.sr button,.cartb,.add{text-transform:uppercase}.nopic .cat div{font-size:11.5px!important;letter-spacing:0}.nopic .cat{padding:8px 3px}.cartb{font-size:13px;padding:9px 8px}.sr button{font-size:14px;padding:0 13px}
-.gr2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;flex:1 1 100%;min-width:0}.gb{white-space:normal;min-width:0;border:0;border-radius:14px;background:var(--bl);color:#fff;font-weight:800;font-size:14px;text-transform:uppercase;min-height:74px;padding:8px 6px}.chip.bk{background:var(--or);color:#fff}.cat.pop{grid-column:span 2;background:var(--or);border-color:var(--or)}
+.sub2 #carrow,.sub2 .vinr,.sub2 .ban,.sub2 main>.chd:not(.gh),.sub2 #cats{display:none!important}.gh{margin-top:12px;margin-bottom:12px}.gh2{grid-column:1/-1;font-weight:800;font-size:16px;text-transform:uppercase;color:#fff;background:var(--or);border-radius:10px;padding:9px 12px;margin-top:6px}.gr2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;flex:1 1 100%;min-width:0}.gb{font-size:13px;white-space:normal;min-width:0;border:0;border-radius:14px;background:var(--bl);color:#fff;font-weight:800;font-size:14px;text-transform:uppercase;min-height:74px;padding:8px 6px}.chip.bk{background:var(--or);color:#fff}.cat.pop{grid-column:span 2;background:var(--or);border-color:var(--or)}
 #gt{display:none}
 .nopic .cat.pop div{font-size:15px!important;font-weight:800;letter-spacing:.3px}.chd{text-transform:uppercase;font-weight:800}
 #subs{margin-top:14px!important;margin-bottom:10px!important}
@@ -333,12 +333,17 @@ function cnt(){var n=0,s=0;Object.keys(cart).forEach(function(a){n+=cart[a];s+=c
 function byA(a){return P.filter(function(p){return p[0]==a})[0]}
 function norm(s){return s.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/g,'')}
 function renderCats(){var h='';CATS.forEach(function(c){if(c[0]=='Інструменти')h+='<div class="cat pop" data-pop="1"><div>'+(qs?'Результати пошуку':cat?cat:'Популярні товари')+'</div></div>';h+='<div class="cat'+(c[0]=='Деталі для ТО'||c[0]=='Електрообладнання'||c[0]=='Ходова частина'||c[0]=='Гальмівна система'||c[0]=='Рульове управління'||c[0]=='Система охолодження'||c[0]=='Деталі двигуна'||c[0]=='Аксесуари для авто'?' w':'')+(cat==c[0]?' on':'')+'" data-c="'+c[0]+'">'+(c[0]=='Електрообладнання'?'<img class="ci2" src="'+IMG_EL+'" alt="">':c[0]=='Опалення / кондиціонер'?'<img class="ci2 fl lt" src="'+IMG_OP+'" alt="">':c[0]=='Система випуску'?'<img class="ci2 fl lt" src="'+IMG_VP+'" alt="">':c[0]=='Паливна система'?'<img class="ci2 fl lt" src="'+IMG_PL+'" alt="">':c[0]=='Деталі кузова'?'<img class="ci2 fl lt" src="'+IMG_OC+'" alt="">':c[0]=='Деталі салону'?'<img class="ci2 fl lt" src="'+IMG_KO+'" alt="">':c[0]=='Трансмісія'?'<img class="ci2 fl lt" src="'+IMG_TR+'" alt="">':c[0]=='Деталі для ТО'?'<img class="ci2 fl lt" src="'+IMG_FL+'" alt="">':c[0]=='Ходова частина'?'<img class="ci2 fl" src="'+IMG_SU+'" alt="">':c[0]=='Аксесуари для авто'?'<img class="ci2 fl" src="'+IMG_AK+'" alt="">':c[0]=='Деталі двигуна'?'<img class="ci2 fl" src="'+IMG_EN+'" alt="">':c[0]=='Система охолодження'?'<img class="ci2 fl" src="'+IMG_CO+'" alt="">':c[0]=='Рульове управління'?'<img class="ci2 fl" src="'+IMG_RU+'" alt="">':c[0]=='Гальмівна система'?'<img class="ci2 fl" src="'+IMG_BR+'" alt="">':'<div class="i">'+c[1]+'</div>')+'<div>'+c[0].replace('Електрообладнання','Електро\u00ADобладнання')+'</div></div>'});$('cats').innerHTML=h}
+var GH={'Аксесуари і засоби по догляду':{0:'Аксесуари для авто',6:'Засоби по догляду'}};
+(function(){var k='Аксесуари і засоби по догляду',o=[];GR[k].forEach(function(g){g[1].forEach(function(x){o.push(x)})});SUBS[k]=o;delete GR[k]})();
+
 function renderSubs(){
-  if(cat&&GR[cat]){if(!grp){$('subs').innerHTML='<div class="gr2">'+GR[cat].map(function(g){return '<button class="gb" data-g="'+g[0]+'">'+g[0]+'</button>'}).join('')+'</div>';return}var gl=GR[cat].filter(function(g){return g[0]==grp})[0][1];$('subs').innerHTML='<button class="chip bk" data-g="">‹ Назад</button><button class="chip'+(sub?'':' on')+'" data-s="">Усі</button>'+gl.map(function(x){return '<button class="chip'+(sub==x[1]?' on':'')+'" data-s="'+x[1]+'">'+x[0]+'</button>'}).join('');return}
+  if(cat&&GR[cat]){if(!grp){$('subs').innerHTML='<div style="width:100%"><button class="chip bk" data-back="1">‹ Назад</button><h2 class="chd gh">'+cat+'</h2><div class="gr2">'+GR[cat].map(function(g,i){var hd=(GH[cat]&&GH[cat][i])?'<div class="gh2">'+GH[cat][i]+'</div>':'';return hd+'<button class="gb" data-g="'+g[0]+'">'+g[0]+'</button>'}).join('')+'</div></div>';return}var gl=GR[cat].filter(function(g){return g[0]==grp})[0][1];if(gl.length==1){$('subs').innerHTML='<button class="chip bk" data-g="">‹ Назад</button><button class="chip on" data-s="">'+gl[0][0]+'</button>';return}$('subs').innerHTML='<button class="chip bk" data-g="">‹ Назад</button><button class="chip'+(sub?'':' on')+'" data-s="">Усі</button>'+gl.map(function(x){return '<button class="chip'+(sub==x[1]?' on':'')+'" data-s="'+x[1]+'">'+x[0]+'</button>'}).join('');return}
   var a=cat&&SUBS[cat]?SUBS[cat]:null;if(!a){$('subs').innerHTML='';return}
   $('subs').innerHTML='<button class="chip'+(sub?'':' on')+'" data-s="">Усі</button>'+a.map(function(x){return '<button class="chip'+(sub==x[1]?' on':'')+'" data-s="'+x[1]+'">'+x[0]+'</button>'}).join('')}
 function render(){
   renderSubs();
+  var wr=(cat=='Аксесуари і засоби по догляду'||cat=='Система очищення вікон і фар'||cat=='Інструменти');$('subs').style.flexWrap=wr?'wrap':'';$('subs').style.overflowX=wr?'visible':'';
+  document.body.classList.toggle('sub2',!!(cat&&GR[cat]));
   var tb=document.querySelector('.tb');if(tb)tb.style.display=(cat&&GR[cat]&&!grp)?'none':'';
   if(cat&&GR[cat]&&!grp){$('grid').innerHTML='';return}
   var gk=grpKw();
@@ -383,8 +388,9 @@ document.addEventListener('click',function(e){
   var sc=t.closest('[data-s]');if(sc){sub=sc.getAttribute('data-s')||null;render();return}
   var pg=g('data-page');if(pg){open('<h3>'+PAGES[pg][0]+'</h3>'+PAGES[pg][1]);return}
   if(g('data-pop')){grp=null;sub=null;cat=null;qs='';$('q').value='';renderCats();render();$('gt').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.closest('[data-back]')){cat=null;grp=null;sub=null;renderCats();render();window.scrollTo(0,0);return}
   if(g('data-g')!==null&&t.closest('[data-g]')){grp=g('data-g')||null;sub=null;render();return}
-  var c=g('data-c');if(c){grp=null;sub=null;cat=cat==c?null:c;qs='';$('q').value='';renderCats();render();return}
+  var c=g('data-c');if(c){grp=null;sub=null;cat=cat==c?null:c;qs='';$('q').value='';renderCats();render();if(cat&&GR[cat])window.scrollTo(0,0);return}
   var od=g('data-ord');if(od){var tx=ordTxt();if(od=='wa'){window.open('https://wa.me/380984165649?text='+encodeURIComponent(tx),'_blank');return}var okc=function(){$('omsg').innerHTML='<div class="ok">Список замовлення скопійовано. Вставте його в чат.</div>'},bad=function(){$('omsg').innerHTML='<div class="ok" style="background:#fff4e5;color:#7a4a00">Не вдалося скопіювати. Виділіть текст нижче й скопіюйте вручну.<textarea style="width:100%;height:110px;margin-top:8px" readonly>'+tx+'</textarea></div>'};try{navigator.clipboard.writeText(tx).then(okc,bad)}catch(e){bad()}window.open(od=='tg'?'https://t.me/+380984165649':'https://viber.me/380984165649','_blank');return}
   if(g('data-car')){showCar();return}
   if(g('data-cb')){showCb();return}
