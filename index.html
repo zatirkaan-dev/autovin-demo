@@ -574,5 +574,6 @@ $('up').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
 (function(){var b=document.getElementById('thm'),h=document.documentElement;function lb(){b.textContent=h.classList.contains('dk')?'Світла тема':'Темна тема'}lb();b.onclick=function(){h.classList.toggle('dk');try{localStorage.setItem('avtheme',h.classList.contains('dk')?'dark':'light')}catch(e){}lb()}})();
 (function(){function fit(){var l=document.getElementById('lg'),t=l&&l.querySelector('.snk text');if(!t)return;var r=document.createRange();r.setStart(l,0);r.setEnd(l.childNodes[1],l.childNodes[1].childNodes.length);var w=r.getBoundingClientRect().width;if(w>20){t.setAttribute('textLength',w-1);t.setAttribute('lengthAdjust','spacing')}}fit();window.addEventListener('load',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);window.addEventListener('resize',fit)})();
 </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "47a1eb7aded540298d6401908f51a966"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
