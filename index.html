@@ -266,6 +266,8 @@ function renderCats(){var h='';CATS.forEach(function(c){if(c[0]=='Інструм
 var GH={'Аксесуари і засоби по догляду':{0:'Аксесуари для авто',6:'Засоби по догляду'}};
 (function(){var k='Аксесуари і засоби по догляду',o=[];GR[k].forEach(function(g){g[1].forEach(function(x){o.push(x)})});SUBS[k]=o;delete GR[k]})();
 
+var SECOK=false;
+function secLoad(){try{fetch(API+'/api/sections').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){(d.sections||[]).forEach(function(sx){if(!sx.cats||sx.cats.length<2)return;var arr=[];sx.cats.slice(0,60).forEach(function(c){if(!c.name||/["<>]/.test(c.name))return;arr.push([c.name+' · '+c.n,'cat:'+c.name])});if(arr.length>1){delete GR[sx.name];SUBS[sx.name]=arr}});SECOK=true;if(cat&&!qs){sub=null;grp=null;render()}}).catch(function(){})}catch(e){}}
 function renderSubs(){
   if(cat&&GR[cat]){if(!grp){$('subs').innerHTML='<div style="width:100%"><button class="chip bk" data-back="1">‹ Назад</button><h2 class="chd gh">'+cat+'</h2><div class="gr2">'+GR[cat].map(function(g,i){var hd=(GH[cat]&&GH[cat][i])?'<div class="gh2">'+GH[cat][i]+'</div>':'';return hd+'<button class="gb" data-g="'+g[0]+'">'+g[0]+'</button>'}).join('')+'</div></div>';return}var gl=GR[cat].filter(function(g){return g[0]==grp})[0][1];if(gl.length==1){$('subs').innerHTML='<button class="chip bk" data-g="">‹ Назад</button><button class="chip on" data-s="">'+gl[0][0]+'</button>';return}$('subs').innerHTML='<button class="chip bk" data-g="">‹ Назад</button><button class="chip'+(sub?'':' on')+'" data-s="">Усі</button>'+gl.map(function(x){return '<button class="chip'+(sub==x[1]?' on':'')+'" data-s="'+x[1]+'">'+x[0]+'</button>'}).join('');return}
   var a=cat&&SUBS[cat]?SUBS[cat]:null;if(!a){$('subs').innerHTML='';return}
@@ -284,7 +286,7 @@ function cardH(p){return '<div class="p"><div class="ph" data-a="'+p[0]+'">'+phH
 var qEff=null,qEffFor=null;
 function ruFix(q){var D=[['тормозн','гальмівн'],['тормоз','гальм'],['радиатор','радіатор'],['фильтр','фільтр'],['свеч','свічк'],['ремен','ремін'],['ремн','ремін'],['подшипник','підшипник'],['подвеск','підвіск'],['рулев','рульов'],['ступиц','маточин'],['стоек','стійк'],['стойк','стійк'],['шарнир','шарнір'],['пыльник','пильовик'],['масляный','масляний'],['воздушн','повітрян'],['топливн','паливн'],['салонн','салонн'],['передн','передн'],['задн','задн'],['лобов','лобов'],['стекл','скл'],['зеркал','дзеркал'],['кольц','кільц'],['вкладыш','вкладиш'],['охлажд','охолодж'],['отопител','опалення']];
 return q.toLowerCase().split(/\s+/).map(function(w){for(var i=0;i<D.length;i++)if(w.indexOf(D[i][0])===0)return D[i][1]+w.slice(D[i][0].length).replace(/ые$/,'і').replace(/ый$/,'ий').replace(/ой$/,'ий');return w.replace(/ы/g,'и').replace(/э/g,'е').replace(/ё/g,'е').replace(/ъ/g,'')}).join(' ')}
-function load(app){var id=++rq,g=$('grid'),o={section:cat||(qs?'':'Деталі для ТО'),q:(qs&&qEffFor===qs&&qEff)?qEff:qs,kw:sub||grpKw()||'',page:pg,instock:onlyStock?'1':'',sort:sortM},base=qs?'Результати пошуку':cat?cat:'Популярні товари';
+function load(app){var id=++rq,g=$('grid'),o={section:cat||(qs?'':'Деталі для ТО'),q:(qs&&qEffFor===qs&&qEff)?qEff:qs,kw:(sub&&sub.indexOf('cat:')==0)?'':(sub||grpKw()||''),cat:(sub&&sub.indexOf('cat:')==0)?sub.slice(4):'',page:pg,instock:onlyStock?'1':'',sort:sortM},base=qs?'Результати пошуку':cat?cat:'Популярні товари';
   if(qs&&qs.length<2){$('gt').textContent=base;g.innerHTML='<div class="empty" style="grid-column:1/-1">Введіть хоча б 2 символи.</div>';return}
   if(!app){$('gt').textContent=base;g.innerHTML='<div class="empty" style="grid-column:1/-1">Завантаження…</div>'}
   else{var mb=g.querySelector('.more');if(mb)mb.innerHTML='<span style="color:#667085">Завантаження…</span>'}
@@ -430,7 +432,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   if(HD>0){history.back()}else{cat=null;grp=null;sub=null;qs='';G('q').value='';renderCats();render();window.scrollTo(0,0)}},true);
 try{history.replaceState(hsnap(false),'');hLast=hkey()}catch(e){}
 var hReady=true;
-renderCats();render();upd();renderRev();
+renderCats();render();upd();renderRev();secLoad();
 window.addEventListener('scroll',function(){$('up').className=window.scrollY>700?'on':'';var c=$('chat');if(c)c.classList.toggle('show',window.scrollY>120)},{passive:true});
 $('up').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
 })();
