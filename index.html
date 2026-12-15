@@ -292,7 +292,8 @@ function load(app){var id=++rq,g=$('grid'),o={section:cat||(qs?'':'Деталі 
     var h=it.map(cardH).join('');
     if(pg<pages)h+='<div class="more" style="grid-column:1/-1;text-align:center"><button class="big" data-more="1">Показати ще</button></div>';
     else if(tot>pages*24)h+='<div class="more" style="grid-column:1/-1;text-align:center;color:#667085;font-size:14px">Показано перші '+(pages*24)+' із '+tot.toLocaleString('uk-UA')+'. Уточніть пошук або оберіть підрозділ.</div>';
-    if(app)g.insertAdjacentHTML('beforeend',h);else g.innerHTML=h},
+    if(app)g.insertAdjacentHTML('beforeend',h);else g.innerHTML=h;
+    if(!app&&autoOpen){autoOpen=false;var ex=it.length==1?it[0]:null;if(!ex&&qs){var nq=norm(qs),m=it.filter(function(x){return norm(x[5])==nq});if(m.length==1)ex=m[0]}if(ex)showP(ex[0])}},
   function(){if(id!=rq)return;if(app){var mb=g.querySelector('.more');if(mb)mb.innerHTML='<button class="big" data-more="1">Не вдалося. Спробувати ще</button>';return}
     g.innerHTML='<div class="empty" style="grid-column:1/-1">Не вдалося завантажити каталог. Перевірте інтернет і спробуйте ще раз.<br><br><button class="big" data-retry="1">Спробувати ще</button><br><br><button class="big" data-req="1">Залишити заявку на підбір</button></div>'})}
 function upd(){var c=cnt();$('cc').textContent=c[0];$('bar').className='bar'+(c[0]?' on':'');$('barb').textContent='Кошик: '+c[0]+' шт. · '+money(c[1])}
@@ -398,10 +399,11 @@ function ordTxt(){var t='Замовлення AutoVIN:\n';Object.keys(cart).forE
 document.addEventListener('change',function(e){if(e.target&&e.target.id=='cb1')fillM()});carUpd();
 $('cartb').onclick=showC;$('barb').onclick=showC;
 $('acc').onclick=function(){open('<h3>Особистий кабінет</h3><p>Тут буде вхід, історія замовлень і збережені авто.</p><p class="note">Розділ у розробці: у прототипі він не працює.</p>')};
+var autoOpen=false;
 function toRes(){setTimeout(function(){var g=$('gt');if(!g||!g.offsetHeight)g=$('subs');if(!g||!g.offsetHeight)g=$('grid');var h=document.querySelector('header');if(!g||!h)return;var top=g.getBoundingClientRect().top;if(top>h.offsetHeight+12)window.scrollTo({top:top+window.scrollY-h.offsetHeight-8,behavior:'smooth'})},120)}
-$('go').onclick=function(){qs=$('q').value.trim();sub=null;renderCats();render();if(qs){try{$('q').blur();clearTimeout(sgT);sgId++;$('sg').className='sg'}catch(e){}toRes()}};
+$('go').onclick=function(){qs=$('q').value.trim();sub=null;autoOpen=!!qs;renderCats();render();if(qs){try{$('q').blur();clearTimeout(sgT);sgId++;$('sg').className='sg'}catch(e){}toRes()}};
 $('q').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('go').onclick()}});
-var rT;$('q').addEventListener('input',function(){qs=this.value.trim();sub=null;clearTimeout(rT);rT=setTimeout(function(){renderCats();render();if(qs)toRes()},350)});
+var rT;$('q').addEventListener('input',function(){autoOpen=false;qs=this.value.trim();sub=null;clearTimeout(rT);rT=setTimeout(function(){renderCats();render();if(qs)toRes()},350)});
 $('home').onclick=function(){qs='';cat=null;sub=null;$('q').value='';renderCats();render();window.scrollTo(0,0)};
 /* ---- кнопка «Назад» (системна та на сторінці) ---- */
 var G=function(i){return document.getElementById(i)};var HD=0,hRest=false,hLast='';
