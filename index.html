@@ -281,11 +281,15 @@ function render(){
 }
 function phH(p,big){return p[8]?'<img src="'+esc(p[8])+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:contain;background:#fff;border-radius:inherit" onerror="this.outerHTML=\''+icon(p[2]).replace(/'/g,'')+'\'">':icon(p[2])}
 function cardH(p){return '<div class="p"><div class="ph" data-a="'+p[0]+'">'+phH(p)+'</div><div class="pb"><div class="pn" data-a="'+p[0]+'">'+esc(p[1])+'</div><div class="pa">'+(p[6]?esc(p[6])+' · ':'')+'Арт. '+esc(p[5])+'</div><div class="pr">'+money(p[3])+'</div><div class="st'+(p[4]?'':' no')+'">'+(p[4]?'В наявності':'Під замовлення')+'</div><button class="add" data-add="'+p[0]+'"'+(p[4]?'':' disabled')+'>У кошик</button><button class="one" data-one="'+p[0]+'">⚡ Купити в 1 клік</button></div></div>'}
-function load(app){var id=++rq,g=$('grid'),o={section:cat||(qs?'':'Деталі для ТО'),q:qs,kw:sub||grpKw()||'',page:pg,instock:onlyStock?'1':'',sort:sortM},base=qs?'Результати пошуку':cat?cat:'Популярні товари';
+var qEff=null,qEffFor=null;
+function ruFix(q){var D=[['тормозн','гальмівн'],['тормоз','гальм'],['радиатор','радіатор'],['фильтр','фільтр'],['свеч','свічк'],['ремен','ремін'],['ремн','ремін'],['подшипник','підшипник'],['подвеск','підвіск'],['рулев','рульов'],['ступиц','маточин'],['стоек','стійк'],['стойк','стійк'],['шарнир','шарнір'],['пыльник','пильовик'],['масляный','масляний'],['воздушн','повітрян'],['топливн','паливн'],['салонн','салонн'],['передн','передн'],['задн','задн'],['лобов','лобов'],['стекл','скл'],['зеркал','дзеркал'],['кольц','кільц'],['вкладыш','вкладиш'],['охлажд','охолодж'],['отопител','опалення']];
+return q.toLowerCase().split(/\s+/).map(function(w){for(var i=0;i<D.length;i++)if(w.indexOf(D[i][0])===0)return D[i][1]+w.slice(D[i][0].length).replace(/ые$/,'і').replace(/ый$/,'ий').replace(/ой$/,'ий');return w.replace(/ы/g,'и').replace(/э/g,'е').replace(/ё/g,'е').replace(/ъ/g,'')}).join(' ')}
+function load(app){var id=++rq,g=$('grid'),o={section:cat||(qs?'':'Деталі для ТО'),q:(qs&&qEffFor===qs&&qEff)?qEff:qs,kw:sub||grpKw()||'',page:pg,instock:onlyStock?'1':'',sort:sortM},base=qs?'Результати пошуку':cat?cat:'Популярні товари';
   if(qs&&qs.length<2){$('gt').textContent=base;g.innerHTML='<div class="empty" style="grid-column:1/-1">Введіть хоча б 2 символи.</div>';return}
   if(!app){$('gt').textContent=base;g.innerHTML='<div class="empty" style="grid-column:1/-1">Завантаження…</div>'}
   else{var mb=g.querySelector('.more');if(mb)mb.innerHTML='<span style="color:#667085">Завантаження…</span>'}
   api(o,function(d){if(id!=rq)return;tot=d.total||0;pages=d.pages||0;var it=(d.items||[]).map(mk);
+    if(!app&&!it.length&&qs&&qEffFor!==qs){qEffFor=qs;var fx=ruFix(qs);if(fx&&fx!==qs.toLowerCase()){qEff=fx;load(app);return}qEff=null}
     if(!app&&!it.length){g.innerHTML='<div class="empty" style="grid-column:1/-1">Нічого не знайдено. Перевірте артикул.<br><br><button class="big" data-req="1">Залишити заявку на підбір</button>'+((cat&&qs)?'<br><br><button class="big" data-allcat="1">Шукати по всьому каталогу</button>':'')+'</div>';return}
     if(qs||cat)$('gt').textContent=base+' · '+tot.toLocaleString('uk-UA');
     var mb=g.querySelector('.more');if(mb)mb.parentNode.removeChild(mb);
