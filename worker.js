@@ -73,19 +73,52 @@ export default {
     if (request.headers.get("Origin") !== ALLOWED_ORIGIN) return reply({ ok: false }, 403);
 
     let text = "";
+    let photos = [];
+    let why = "";
     try {
-      const body = JSON.parse(await request.text());
-      text = String(body.text || "").trim();
+      const ct = request.headers.get("Content-Type") || "";
+      if (ct.includes("multipart/form-data")) {
+        const fd = await request.formData();
+        text = String(fd.get("text") || "").trim();
+        photos = fd.getAll("photo").filter((f) => f && typeof f === "object" && f.size > 0);
+      } else {
+        const body = JSON.parse(await request.text());
+        text = String(body.text || "").trim();
+        const arr = Array.isArray(body.photos) ? body.photos.slice(0, 3) : [];
+        for (const b64 of arr) {
+          const s = String(b64 || "");
+          if (!s || s.length > 8 * 1024 * 1024) { why = "photo-size"; continue; }
+          const bin = atob(s);
+          const u8 = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          photos.push(new Blob([u8], { type: "image/jpeg" }));
+        }
+      }
     } catch (e) {
-      return reply({ ok: false }, 400);
+      return reply({ ok: false, why: "parse: " + String(e).slice(0, 80) }, 400);
     }
-    if (!text || text.length > 3000) return reply({ ok: false }, 400);
+    if (photos.length > 3) return reply({ ok: false, why: "too-many" }, 400);
+    if (!text) return reply({ ok: false, why: "no-text" }, 400);
+    if (text.length > 3000) return reply({ ok: false, why: "long-text" }, 400);
 
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: env.CHAT_ID, text: "AutoVIN (сайт)\n\n" + text }),
     });
-    return reply({ ok: r.ok }, r.ok ? 200 : 502);
+    let sent = 0;
+    if (r.ok) {
+      for (let i = 0; i < photos.length; i++) {
+        try {
+          const f = new FormData();
+          f.append("chat_id", env.CHAT_ID);
+          f.append("caption", "📎 Фото до заявки (" + (i + 1) + "/" + photos.length + ")");
+          f.append("photo", photos[i], "photo" + (i + 1) + ".jpg");
+          const pr = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, { method: "POST", body: f });
+          if (pr.ok) sent++;
+        } catch (e) {}
+      }
+    }
+    return reply({ ok: r.ok, photos: sent, total: photos.length, why }, r.ok ? 200 : 502);
   },
 };
