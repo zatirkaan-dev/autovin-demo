@@ -336,12 +336,17 @@ function showVin(){open('<h3>Підбір за VIN-кодом</h3><p style="colo
 var HOOK='https://odd-surf-0610.zatirkaan.workers.dev';
 function shrink(f,cb){try{var u=URL.createObjectURL(f),im=new Image();im.onload=function(){try{var m=1600,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){cb(b||(f.size<=5e6?f:null))},'image/jpeg',.82)}catch(e){cb(f.size<=5e6?f:null)}};im.onerror=function(){cb(f.size<=5e6?f:null)};im.src=u}catch(e){cb(null)}}
 function shrinkAll(list,cb){var out=[],i=0;(function nx(){if(i>=list.length){cb(out);return}shrink(list[i++],function(b){if(b)out.push(b);nx()})})()}
+function b64all(list,cb){var out=[],i=0;(function nx(){if(i>=list.length){cb(out);return}var fr=new FileReader();fr.onload=function(){var r=String(fr.result||'');out.push(r.slice(r.indexOf(',')+1));i++;nx()};fr.onerror=function(){i++;nx()};fr.readAsDataURL(list[i])})()}
 function lead(text,okf,box,files){
   if(!HOOK){okf(false);return}
   var b=document.getElementById(box);if(b)b.innerHTML='<div class="ok">Надсилаємо…</div>';
-  var done=false;
-  var req;if(files&&files.length){var fd=new FormData();fd.append('text',text);files.forEach(function(f,i){fd.append('photo',f,'photo'+(i+1)+'.jpg')});req={method:'POST',body:fd}}else{req={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({text:text})}}fetch(HOOK,req).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(j&&j.ok){okf(true,j)}else{throw new Error('resp')}}).catch(function(e){var fs=(files&&files.length)?files.map(function(f){return Math.round((f.size||0)/1024)+'KB '+(f.type||'?')}).join(', '):'';if(b)b.innerHTML='<div class="ok" style="background:#fdecea;color:#7a271a">Не вдалося надіслати. Зателефонуйте нам, будь ласка.<br><small>Код: '+String(e&&e.message||e)+(fs?' · фото: '+fs:'')+'</small></div>'});
+  var fs=(files&&files.length)?files.map(function(f){return Math.round((f.size||0)/1024)+'KB'}).join(', '):'';
+  function bad(e){if(b)b.innerHTML='<div class="ok" style="background:#fdecea;color:#7a271a">Не вдалося надіслати. Зателефонуйте нам, будь ласка.<br><small>Код: '+String(e&&e.message||e)+(fs?' · фото: '+fs:'')+'</small></div>'}
+  b64all(files||[],function(ph){
+    fetch(HOOK,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({text:text,photos:ph})}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok||!j||!j.ok)throw new Error('HTTP '+r.status+(j&&j.why?' '+j.why:''));okf(true,j)})}).catch(bad)
+  })
 }
+
 function showOne(a){var p=byA(a);if(!p)return;open('<h3>Купити в 1 клік</h3><p style="margin:0 0 6px;font-weight:700">'+esc(p[1])+'</p><p style="color:#667085;font-size:14px;margin:0 0 10px">Арт. '+esc(p[5])+' · '+money(p[3])+'<br>Залиште номер, і менеджер передзвонить, уточнить наявність і оформить замовлення.</p><div class="f"><input id="op" type="tel" placeholder="Телефон" inputmode="tel"></div><div id="omsg"></div><button class="big" data-onesend="'+esc(p[0])+'">Замовити</button>')}
 function showCall(){open('<h3>Зателефонувати</h3><p style="color:#667085;font-size:14px;margin-top:0">Щодня 9:00–21:00. Натисніть на номер:</p><a class="big" style="display:block;text-align:center;text-decoration:none;background:#1f9d4d;margin-bottom:8px" href="tel:+380984165649">📞 098 416 56 49</a><a class="big" style="display:block;text-align:center;text-decoration:none;background:#1f9d4d" href="tel:+380978381861">📞 097 838 18 61</a>')}
 var REV=[];
