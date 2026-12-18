@@ -1,6 +1,6 @@
 // AutoVIN: приймає заявки з сайту й надсилає їх вам у Telegram.
 // Секрети (BOT_TOKEN, CHAT_ID) задаються в Cloudflare у Settings -> Variables and Secrets, НЕ в цьому файлі.
-const ALLOWED_ORIGIN = "https://zatirkaan-dev.github.io";
+const ALLOWED_ORIGINS = ["https://zatirkaan-dev.github.io", "https://autovin.net.ua", "https://www.autovin.net.ua"];
 
 // Щоденний звіт про відвідувачів (Cloudflare Web Analytics) у Telegram.
 // Додаткові секрети: CF_API_TOKEN (токен з правом Account Analytics: Read) і CF_ACCOUNT_ID.
@@ -51,85 +51,17 @@ async function report(env) {
   }
 }
 
-// Сторож: перевіряє сайт, каталог і Telegram. Нічого не змінює, лише повідомляє.
-const SITE_URL = "https://zatirkaan-dev.github.io/autovin-demo/";
-const API_URL = "https://194-28-86-101.sslip.io";
-
-async function getJson(url, ms) {
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), ms || 10000);
-  try {
-    const r = await fetch(url, { signal: c.signal });
-    let j = null;
-    try { j = await r.json(); } catch (_) {}
-    return { status: r.status, json: j };
-  } finally { clearTimeout(t); }
-}
-
-async function checkOnce(env) {
-  const bad = [];
-  let total = null;
-  try {
-    const c = new AbortController();
-    const t = setTimeout(() => c.abort(), 10000);
-    const r = await fetch(SITE_URL, { signal: c.signal });
-    const body = await r.text();
-    clearTimeout(t);
-    if (r.status !== 200 || body.indexOf("AutoVIN") < 0) bad.push("Сайт не відкривається нормально (код " + r.status + ")");
-  } catch (e) { bad.push("Сайт не відповідає"); }
-  try {
-    const r = await getJson(API_URL + "/api/items?section=" + encodeURIComponent("Деталі для ТО") + "&page=1", 12000);
-    const d = r.json || {};
-    total = typeof d.total === "number" ? d.total : null;
-    if (r.status !== 200) bad.push("Сервер каталогу відповідає з помилкою (код " + r.status + ")");
-    else if (total === null || total < 500 || !(d.items && d.items.length)) bad.push("Каталог порожній або пошкоджений (знайдено: " + total + ")");
-  } catch (e) { bad.push("Сервер каталогу не відповідає"); }
-  try {
-    const r = await getJson("https://api.telegram.org/bot" + env.BOT_TOKEN + "/getMe", 10000);
-    if (!(r.json && r.json.ok)) bad.push("Telegram не приймає токен бота: заявки з сайту не дійдуть");
-  } catch (e) { bad.push("Telegram недоступний з Cloudflare"); }
-  return { bad, total };
-}
-
-async function check(env) {
-  let res = await checkOnce(env);
-  if (res.bad.length) {
-    await new Promise((r) => setTimeout(r, 15000));
-    res = await checkOnce(env);
-  }
-  return res;
-}
-
-// Щохвилини 5: якщо щось не так, пише раз на 15 хвилин, поки не виправиться.
-async function watch(env, minute) {
-  try {
-    const res = await check(env);
-    if (res.bad.length && minute % 15 < 5) {
-      await tg(env, "⚠️ AutoVIN: проблема\n\n" + res.bad.map((x) => "• " + x).join("\n") + "\n\nНапишіть Claude, що саме у цьому повідомленні.");
-    }
-  } catch (e) {}
-}
-
-async function dailyStatus(env) {
-  try {
-    const res = await check(env);
-    if (res.bad.length) await tg(env, "⚠️ AutoVIN: стан зараз\n\n" + res.bad.map((x) => "• " + x).join("\n"));
-    else await tg(env, "✅ AutoVIN: усе працює. Сайт відкривається, каталог відповідає, Telegram приймає заявки.");
-  } catch (e) {}
-}
-
 export default {
   async scheduled(event, env, ctx) {
-    if (event.cron === "0 19 * * *") {
-      ctx.waitUntil(report(env).then(() => dailyStatus(env)));
-    } else {
-      ctx.waitUntil(watch(env, new Date(event.scheduledTime || Date.now()).getUTCMinutes()));
-    }
+    ctx.waitUntil(report(env));
   },
 
   async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const okOrigin = ALLOWED_ORIGINS.includes(origin);
     const cors = {
-      "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+      "Access-Control-Allow-Origin": okOrigin ? origin : ALLOWED_ORIGINS[0],
+      "Vary": "Origin",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
     };
@@ -141,7 +73,7 @@ export default {
 
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (request.method !== "POST") return reply({ ok: false }, 405);
-    if (request.headers.get("Origin") !== ALLOWED_ORIGIN) return reply({ ok: false }, 403);
+    if (!okOrigin) return reply({ ok: false }, 403);
 
     let text = "";
     let photos = [];
