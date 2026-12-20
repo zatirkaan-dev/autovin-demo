@@ -221,8 +221,15 @@ function fixWord(w) {
   }
   return best && bd <= Math.floor(cand.length / 4) ? best : w;
 }
+const NUM = { "нуль": 0, "ноль": 0, "п'ять": 5, "п’ять": 5, "пять": 5, "десять": 10, "п'ятнадцять": 15, "п’ятнадцять": 15, "двадцять": 20, "тридцять": 30, "сорок": 40, "п'ятдесят": 50, "п’ятдесят": 50, "шістдесят": 60 };
+function viscosity(t) {
+  const re = /(нуль|ноль|п['’]ять|пять|десять|п['’]ятнадцять|двадцять)\s+(?:вэ|ве|ві|в|w|дубль\s*в|дабл\s*ю)\s+(двадцять|тридцять|сорок|п['’]ятдесят|шістдесят)/gi;
+  return t.replace(re, (m, a, b) => NUM[a.toLowerCase()] + "W-" + NUM[b.toLowerCase()]);
+}
 function fixText(t) {
-  return t.split(/\s+/).filter(Boolean).map((w) => fixWord(w.replace(/[.,!?;:]+$/g, ""))).join(" ");
+  const ok = (w) => !/[^a-zA-Zа-щьюяіїєґА-ЩЬЮЯІЇЄҐ0-9'’\-.]/.test(w);
+  const words = viscosity(t).split(/\s+/).filter(Boolean).filter(ok);
+  return words.map((w) => fixWord(w.replace(/[.,!?;:]+$/g, ""))).join(" ");
 }
 
 export default {
@@ -262,7 +269,7 @@ export default {
         const u = new Uint8Array(buf);
         let bin = "";
         for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
-        const hint = "Автозапчастини: гальмівні колодки, гальмівні диски, амортизатори, масляний фільтр, повітряний фільтр, свічки запалювання, ремінь ГРМ, Ауді, БМВ, Фольксваген, Мерседес, Рено, Шкода, Тойота.";
+        const hint = "Автозапчастини: гальмівні колодки, гальмівні диски, амортизатори, масляний фільтр, повітряний фільтр, масло десять вэ сорок, 10W-40, 5W-30, 5W-40, свічки запалювання, ремінь ГРМ, Ауді, БМВ, Фольксваген, Мерседес, Рено, Шкода, Тойота.";
         const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: "uk", initial_prompt: hint });
         let txt = String((r && r.text) || "").trim();
         if (txt.indexOf("Автозапчастини:") >= 0) txt = "";
