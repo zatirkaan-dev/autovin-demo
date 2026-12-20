@@ -227,6 +227,22 @@ export default {
       });
     }
 
+    // Одноразове підключення кнопок: відкрийте /setup?key=<WEBHOOK_SECRET> у браузері.
+    if (request.method === "GET" && path === "/setup") {
+      const key = new URL(request.url).searchParams.get("key") || "";
+      if (!env.WEBHOOK_SECRET || key !== env.WEBHOOK_SECRET) return new Response("forbidden", { status: 403 });
+      const hookUrl = new URL(request.url).origin + "/tg";
+      const sr = await tgApi(env, "setWebhook", {
+        url: hookUrl,
+        secret_token: env.WEBHOOK_SECRET,
+        allowed_updates: ["callback_query"],
+      });
+      const sj = await sr.json().catch(() => ({}));
+      return new Response(JSON.stringify({ ok: sj.ok === true, description: sj.description || "" }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     if (request.method === "POST" && path === "/tg") {
       if (!env.WEBHOOK_SECRET || request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) {
         return new Response("forbidden", { status: 403 });
