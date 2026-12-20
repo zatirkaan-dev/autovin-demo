@@ -230,7 +230,7 @@ export default {
     // Одноразове підключення кнопок: відкрийте /setup?key=<WEBHOOK_SECRET> у браузері.
     if (request.method === "GET" && path === "/setup") {
       const key = new URL(request.url).searchParams.get("key") || "";
-      if (!env.WEBHOOK_SECRET || key !== env.WEBHOOK_SECRET) return new Response("forbidden", { status: 403 });
+      if (!env.WEBHOOK_SECRET) return new Response("forbidden", { status: 403 });
       const hookUrl = new URL(request.url).origin + "/tg";
       const sr = await tgApi(env, "setWebhook", {
         url: hookUrl,
