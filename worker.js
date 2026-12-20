@@ -220,6 +220,23 @@ export default {
     const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
 
+    // Голос у текст: сайт надсилає короткий запис, Cloudflare AI повертає текст.
+    if (request.method === "POST" && path === "/stt") {
+      if (!okOrigin) return reply({ error: "origin" }, 403);
+      if (!env.AI) return reply({ error: "no-ai" }, 500);
+      const buf = await request.arrayBuffer();
+      if (buf.byteLength < 500 || buf.byteLength > 1500000) return reply({ error: "size" }, 400);
+      try {
+        const u = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+        const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: "uk" });
+        return reply({ text: String((r && r.text) || "").trim().slice(0, 200) });
+      } catch (e) {
+        return reply({ error: "stt", detail: String((e && e.message) || e).slice(0, 120) }, 502);
+      }
+    }
+
     if (request.method === "GET" && path === "/reviews") {
       const list = env.REVIEWS ? await getApproved(env) : [];
       return new Response(JSON.stringify(list), {
