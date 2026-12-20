@@ -1,6 +1,6 @@
 {
   "name": "odd-surf-0610",
-  "main": "worker.js",
+  "main": "worker.js", "ai": { "binding": "AI" },
   "compatibility_date": "2026-12-01","kv_namespaces": [{ "binding": "REVIEWS", "id": "3554ace075504e0fa45b020bee635283" }],
   "triggers": { "crons": ["0 19 * * *", "*/5 * * * *"] }
 }
