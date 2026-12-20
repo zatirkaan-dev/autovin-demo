@@ -193,6 +193,38 @@ async function onCallback(env, cq) {
   }
 }
 
+// Виправлення слів, які ШІ розпізнав неточно (латиницею або з помилками).
+const KW = ["гальмівні","гальмівний","колодки","диски","диск","супорт","барабани","амортизатори","амортизатор","стійка","стійки","пружини","фільтр","фільтри","масляний","повітряний","салонний","паливний","масло","моторне","свічки","запалювання","ремінь","ланцюг","помпа","радіатор","термостат","сальник","прокладка","ролик","підшипник","ступиця","важіль","сайлентблок","тяга","наконечник","рульова","кульова","опора","пильовик","датчик","генератор","стартер","акумулятор","лампа","щітки","склоочисника","зчеплення","комплект","антифриз","тосол","рідина","двигун","коробка","карданний","приводний","вихлопна","глушник","каталізатор"];
+const BRANDS = ["audi","bmw","mercedes","volkswagen","skoda","toyota","renault","ford","opel","honda","hyundai","kia","mazda","nissan","peugeot","citroen","fiat","volvo","seat","subaru","mitsubishi","suzuki","lexus","chevrolet","daewoo","lada","vw"];
+const TR = { a:"а", b:"б", c:"к", d:"д", e:"е", f:"ф", g:"г", h:"х", i:"і", j:"й", k:"к", l:"л", m:"м", n:"н", o:"о", p:"п", q:"к", r:"р", s:"с", t:"т", u:"у", v:"в", w:"в", x:"кс", y:"и", z:"з" };
+const translit = (w) => w.replace(/sh/g, "ш").replace(/ch/g, "ч").replace(/zh/g, "ж").replace(/[a-z]/g, (c) => TR[c] || c);
+const norm = (w) => w.replace(/[іїы]/g, "и").replace(/є/g, "е").replace(/ё/g, "е").replace(/ґ/g, "г");
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function fixWord(w) {
+  const low = w.toLowerCase();
+  if (/\d/.test(low) || BRANDS.includes(low)) return w;
+  const cand = /^[a-z]+$/.test(low) ? translit(low) : low;
+  if (cand.length < 5) return w;
+  let best = null, bd = 99;
+  for (const k of KW) {
+    const d = lev(norm(cand), norm(k));
+    if (d < bd) { bd = d; best = k; }
+  }
+  return best && bd <= Math.floor(cand.length / 4) ? best : w;
+}
+function fixText(t) {
+  return t.split(/\s+/).filter(Boolean).map((w) => fixWord(w.replace(/[.,!?;:]+$/g, ""))).join(" ");
+}
+
 export default {
   async scheduled(event, env, ctx) {
     if (event.cron === "0 19 * * *") {
@@ -234,7 +266,7 @@ export default {
         const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: "uk", initial_prompt: hint });
         let txt = String((r && r.text) || "").trim();
         if (txt.indexOf("Автозапчастини:") >= 0) txt = "";
-        return reply({ text: txt.slice(0, 200) });
+        return reply({ text: fixText(txt).slice(0, 200) });
       } catch (e) {
         return reply({ error: "stt", detail: String((e && e.message) || e).slice(0, 120) }, 502);
       }
