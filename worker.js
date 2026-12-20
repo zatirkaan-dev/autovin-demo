@@ -118,6 +118,81 @@ async function dailyStatus(env) {
   } catch (e) {}
 }
 
+
+// ===== Відгуки з підтвердженням кнопкою в Telegram =====
+// Потрібно: KV-сховище з назвою біндингу REVIEWS і секрет WEBHOOK_SECRET.
+async function tgApi(env, method, body) {
+  return fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function parseReview(text) {
+  if (text.indexOf("⭐ Новий відгук") !== 0) return null;
+  const m = text.match(/Оцінка:\s*(\d)\/5\s*\nІм'я:\s*([^\n]*)\nВідгук:\s*([\s\S]*)$/);
+  if (!m) return null;
+  const rating = parseInt(m[1], 10);
+  const name = m[2].trim().slice(0, 60);
+  const body = m[3].trim().slice(0, 1000);
+  if (!(rating >= 1 && rating <= 5) || !name || !body) return null;
+  return { rating, name, text: body };
+}
+
+async function getApproved(env) {
+  try { return (await env.REVIEWS.get("approved", "json")) || []; } catch (e) { return []; }
+}
+
+async function onCallback(env, cq) {
+  const chat = cq.message && cq.message.chat ? String(cq.message.chat.id) : "";
+  if (chat !== String(env.CHAT_ID)) {
+    await tgApi(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Немає доступу" });
+    return;
+  }
+  const parts = String(cq.data || "").split(":");
+  const act = parts[0];
+  const id = parts[1] || "";
+  const msg = cq.message;
+  const base = String(msg.text || "");
+  const edit = (suffix, kb) => tgApi(env, "editMessageText", {
+    chat_id: msg.chat.id,
+    message_id: msg.message_id,
+    text: (base + "\n\n" + suffix).slice(0, 4000),
+    reply_markup: { inline_keyboard: kb || [] },
+  });
+  if (!/^[a-z0-9]{6,20}$/.test(id)) {
+    await tgApi(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Помилка" });
+    return;
+  }
+  if (act === "ok") {
+    const raw = await env.REVIEWS.get("p:" + id, "json");
+    if (!raw) {
+      await tgApi(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Уже оброблено" });
+      return;
+    }
+    const date = new Date().toLocaleDateString("uk-UA", { timeZone: "Europe/Kyiv" });
+    let list = await getApproved(env);
+    list = list.filter((x) => x[4] !== id);
+    list.unshift([raw.name, raw.rating, raw.text, date, id]);
+    await env.REVIEWS.put("approved", JSON.stringify(list.slice(0, 50)));
+    await env.REVIEWS.delete("p:" + id);
+    await tgApi(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Опубліковано на сайті" });
+    await edit("✅ Опубліковано на сайті", [[{ text: "🗑 Зняти з сайту", callback_data: "rm:" + id }]]);
+  } else if (act === "no") {
+    await env.REVIEWS.delete("p:" + id);
+    await tgApi(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Відхилено" });
+    await edit("❌ Відхилено");
+  } else if (act === "rm") {
+    const list = (await getApproved(env)).filter((x) => x[4] !== id);
+    await env.REVIEWS.put("approved", JSON.stringify(list));
+    await tgApi(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Знято з сайту" });
+    await edit("🗑 Знято з сайту");
+  } else {
+    await tgApi(env, "answerCallbackQuery", { callback_query_id: cq.id });
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     if (event.cron === "0 19 * * *") {
@@ -133,7 +208,7 @@ export default {
     const cors = {
       "Access-Control-Allow-Origin": okOrigin ? origin : ALLOWED_ORIGINS[0],
       "Vary": "Origin",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
     };
     const reply = (obj, status = 200) =>
@@ -142,7 +217,27 @@ export default {
         headers: { "Content-Type": "application/json", ...cors },
       });
 
+    const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+
+    if (request.method === "GET" && path === "/reviews") {
+      const list = env.REVIEWS ? await getApproved(env) : [];
+      return new Response(JSON.stringify(list), {
+        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=60" },
+      });
+    }
+
+    if (request.method === "POST" && path === "/tg") {
+      if (!env.WEBHOOK_SECRET || request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) {
+        return new Response("forbidden", { status: 403 });
+      }
+      try {
+        const upd = await request.json();
+        if (upd && upd.callback_query && env.REVIEWS) await onCallback(env, upd.callback_query);
+      } catch (e) {}
+      return new Response("ok");
+    }
+
     if (request.method !== "POST") return reply({ ok: false }, 405);
     if (!okOrigin) return reply({ ok: false }, 403);
 
@@ -175,10 +270,22 @@ export default {
     if (!text) return reply({ ok: false, why: "no-text" }, 400);
     if (text.length > 3000) return reply({ ok: false, why: "long-text" }, 400);
 
+    const msgBody = { chat_id: env.CHAT_ID, text: "AutoVIN (сайт)\n\n" + text };
+    const rv = parseReview(text);
+    if (rv && env.REVIEWS) {
+      try {
+        const id = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+        await env.REVIEWS.put("p:" + id, JSON.stringify(rv), { expirationTtl: 60 * 24 * 3600 });
+        msgBody.reply_markup = { inline_keyboard: [[
+          { text: "✅ Опублікувати", callback_data: "ok:" + id },
+          { text: "❌ Відхилити", callback_data: "no:" + id },
+        ]] };
+      } catch (e) {}
+    }
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: env.CHAT_ID, text: "AutoVIN (сайт)\n\n" + text }),
+      body: JSON.stringify(msgBody),
     });
     let sent = 0;
     if (r.ok) {
