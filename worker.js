@@ -230,8 +230,11 @@ export default {
         const u = new Uint8Array(buf);
         let bin = "";
         for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
-        const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: "uk" });
-        return reply({ text: String((r && r.text) || "").trim().slice(0, 200) });
+        const hint = "Автозапчастини: гальмівні колодки, гальмівні диски, амортизатори, масляний фільтр, повітряний фільтр, свічки запалювання, ремінь ГРМ, Ауді, БМВ, Фольксваген, Мерседес, Рено, Шкода, Тойота.";
+        const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: "uk", initial_prompt: hint });
+        let txt = String((r && r.text) || "").trim();
+        if (txt.indexOf("Автозапчастини:") >= 0) txt = "";
+        return reply({ text: txt.slice(0, 200) });
       } catch (e) {
         return reply({ error: "stt", detail: String((e && e.message) || e).slice(0, 120) }, 502);
       }
