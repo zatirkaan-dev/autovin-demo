@@ -382,7 +382,7 @@ export default {
       msgBody.text = msgBody.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
         .replace(/\(([^()]+)\) ×/g, "(<code>$1</code>) ×");
       msgBody.parse_mode = "HTML";
-    }
+    }      msgBody.text = msgBody.text.replace(/\(<code>([^<]+)<\/code>\) ×/g, "\n<pre>$1</pre>×");
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
