@@ -344,7 +344,17 @@ export default {
     if (photos.length > 3) return reply({ ok: false, why: "too-many" }, 400);
     if (!text) return reply({ ok: false, why: "no-text" }, 400);
     if (text.length > 3000) return reply({ ok: false, why: "long-text" }, 400);
-
+  // фото першого товару із замовлення (маркер §IMG:URL в кінці тексту)
+  const _pm = text.match(/\n§IMG:(https:\/\/cdn\.bm\.parts\/\S+)\s*$/);
+  if (_pm) {
+    text = text.replace(_pm[0], "").trim();
+    if (photos.length === 0) {
+      try {
+        const _rr = await fetch(_pm[1]);
+        if (_rr.ok) { const _bl = await _rr.blob(); if (_bl.size > 0 && _bl.size < 8 * 1024 * 1024) photos.push(_bl); }
+      } catch (_e) {}
+    }
+  }
     const msgBody = { chat_id: env.CHAT_ID, text: "AutoVIN (сайт)\n\n" + text };
     const rv = parseReview(text);
     if (rv && env.REVIEWS) {
