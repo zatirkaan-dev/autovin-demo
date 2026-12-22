@@ -378,6 +378,10 @@ export default {
         }
         if (pr.ok) return reply({ ok: true, photos: photos.length, total: photos.length, why }, 200);
       } catch (e) {}
+    }    if (msgBody.text.indexOf("Нове замовлення") !== -1) {
+      msgBody.text = msgBody.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\(([^()]+)\) ×/g, "(<code>$1</code>) ×");
+      msgBody.parse_mode = "HTML";
     }
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
       method: "POST",
