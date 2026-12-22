@@ -366,6 +366,21 @@ export default {
           { text: "❌ Відхилити", callback_data: "no:" + id },
         ]] };
       } catch (e) {}
+    }    // замовлення з фото: одне повідомлення, артикул блоком (<pre>)
+    if (photos.length === 1 && !msgBody.reply_markup && msgBody.text.indexOf("Нове замовлення") !== -1) {
+      let cap = msgBody.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\(([^()]+)\) ×/g, "\n<pre>$1</pre>×");
+      if (cap.length <= 1024) {
+        try {
+          const f = new FormData();
+          f.append("chat_id", env.CHAT_ID);
+          f.append("caption", cap);
+          f.append("parse_mode", "HTML");
+          f.append("photo", photos[0], "photo1.jpg");
+          const pr = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, { method: "POST", body: f });
+          if (pr.ok) return reply({ ok: true, photos: 1, total: 1 });
+        } catch (e) {}
+      }
     }
         if (photos.length >= 1 && !msgBody.reply_markup && msgBody.text.length <= 1024) {
       try {
