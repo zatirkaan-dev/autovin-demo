@@ -357,6 +357,28 @@ export default {
         ]] };
       } catch (e) {}
     }
+        if (photos.length >= 1 && !msgBody.reply_markup && msgBody.text.length <= 1024) {
+      try {
+        const f = new FormData();
+        f.append("chat_id", env.CHAT_ID);
+        let pr;
+        if (photos.length === 1) {
+          f.append("caption", msgBody.text);
+          f.append("photo", photos[0], "photo1.jpg");
+          pr = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, { method: "POST", body: f });
+        } else {
+          const media = photos.map((p, i) => {
+            const o = { type: "photo", media: "attach://p" + i };
+            if (i === 0) o.caption = msgBody.text;
+            return o;
+          });
+          f.append("media", JSON.stringify(media));
+          photos.forEach((p, i) => f.append("p" + i, p, "p" + i + ".jpg"));
+          pr = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMediaGroup`, { method: "POST", body: f });
+        }
+        if (pr.ok) return reply({ ok: true, photos: photos.length, total: photos.length, why }, 200);
+      } catch (e) {}
+    }
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
